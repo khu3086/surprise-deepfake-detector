@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+checkpoints/
+*.ckpt
+*.pt
+node_modules/
+.vscode/
+.idea/
+surprise-backend/

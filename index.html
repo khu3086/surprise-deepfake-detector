@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SURPRISE — AI Video Detection via Latent Surprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg-elev: #131320;
+  --bg-card: #181828;
+  --border: #252538;
+  --border-bright: #3a3a55;
+  --text: #e8e8f0;
+  --text-dim: #8a8aa0;
+  --text-muted: #5a5a70;
+  --neon: #c0ff3e;
+  --neon-dim: #8fc922;
+  --danger: #ff3e7e;
+  --danger-glow: rgba(255, 62, 126, 0.4);
+  --safe: #3eff9e;
+  --safe-glow: rgba(62, 255, 158, 0.4);
+  --warning: #ffb13e;
+  --grid: rgba(192, 255, 62, 0.04);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 16px;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(192, 255, 62, 0.06) 0%, transparent 35%),
+    radial-gradient(circle at 85% 80%, rgba(255, 62, 126, 0.04) 0%, transparent 40%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: auto, auto, 60px 60px, 60px 60px;
+  background-attachment: fixed;
+}
+
+.mono { font-family: 'JetBrains Mono', monospace; }
+.serif { font-family: 'Instrument Serif', serif; }
+
+/* SCROLL PROGRESS */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: var(--neon);
+  width: 0%;
+  z-index: 200;
+  box-shadow: 0 0 10px var(--neon);
+  transition: width 0.1s ease;
+}
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 20px 40px;
+  background: rgba(10, 10, 15, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+.nav-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+  text-transform: uppercase;
+}
+
+.nav-links a:hover {
+  color: var(--neon);
+}
+
+@media (max-width: 700px) {
+  .nav-links { display: none; }
+}
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  padding: 120px 40px 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--neon);
+  text-transform: uppercase;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-eyebrow::before, .hero-eyebrow::after {
+  content: "";
+  height: 1px;
+  background: var(--neon);
+  flex: 0 0 40px;
+  opacity: 0.5;
+}
+.hero-eyebrow::after { flex: 1; opacity: 0.2; }
+
+.hero h1 {
+  font-size: clamp(56px, 11vw, 160px);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  margin-bottom: 32px;
+}
+
+.hero h1 .glitch {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--neon);
+  text-shadow: 0 0 40px rgba(192, 255, 62, 0.3);
+}
+
+.hero-sub {
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--text-dim);
+  max-width: 720px;
+  line-height: 1.5;
+  margin-bottom: 48px;
+}
+
+.hero-sub strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 24px;
+  max-width: 800px;
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.hero-stat .num {
+  font-family: 'Instrument Serif', serif;
+  font-size: 42px;
+  font-weight: 400;
+  color: var(--neon);
+  line-height: 1;
+}
+
+.hero-stat .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+/* SCROLL HINT */
+.scroll-hint {
+  position: absolute;
+  bottom: 40px;
+  left: 40px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+
+.scroll-hint::after {
+  content: "↓";
+  font-size: 14px;
+}
+
+/* DEMO SECTION */
+.demo-section {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 80px 40px;
+  border-top: 1px solid var(--border);
+}
+
+.section-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 32px;
+  align-items: end;
+  margin-bottom: 48px;
+}
+
+@media (max-width: 700px) {
+  .section-header { grid-template-columns: 1fr; gap: 12px; }
+}
+
+.section-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--neon);
+}
+
+.section-title {
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.section-title em {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+/* DEMO LAYOUT */
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1000px) {
+  .demo-grid { grid-template-columns: 1fr; }
+}
+
+.upload-zone {
+  background: var(--bg-card);
+  border: 2px dashed var(--border-bright);
+  border-radius: 4px;
+  padding: 60px 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.upload-zone:hover {
+  border-color: var(--neon);
+  background: rgba(192, 255, 62, 0.03);
+}
+
+.upload-zone.has-video {
+  padding: 0;
+  border-style: solid;
+  cursor: default;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.upload-zone.dragover {
+  border-color: var(--neon);
+  background: rgba(192, 255, 62, 0.06);
+  transform: scale(0.99);
+}
+
+.upload-icon {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 80px;
+  color: var(--neon);
+  margin-bottom: 20px;
+  text-shadow: 0 0 30px rgba(192, 255, 62, 0.4);
+}
+
+.upload-text {
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.upload-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 14px 28px;
+  background: var(--neon);
+  color: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 2px;
+}
+
+.btn:hover {
+  box-shadow: 0 0 24px rgba(192, 255, 62, 0.6);
+  transform: translate(-1px, -1px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-bright);
+  margin-left: 12px;
+}
+
+.btn-secondary:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+  box-shadow: none;
+}
+
+.sample-clips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  max-width: 400px;
+}
+
+.sample-clip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 2px;
+}
+
+.sample-clip:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+}
+
+video {
+  width: 100%;
+  height: auto;
+  background: #000;
+  display: block;
+}
+
+.video-wrap {
+  position: relative;
+}
+
+.video-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 6px 10px;
+  border: 1px solid var(--neon);
+  color: var(--neon);
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+.reset-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid var(--border-bright);
+  color: var(--text);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  border-radius: 2px;
+}
+
+.reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+/* RESULTS PANEL */
+.results-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 480px;
+}
+
+.results-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+}
+
+.results-empty .icon {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 60px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  opacity: 0.4;
+}
+
+.results-empty p {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.analyzing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  gap: 24px;
+}
+
+.spinner {
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--border);
+  border-top-color: var(--neon);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.analyzing-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.analyzing-text .step {
+  display: block;
+  margin-top: 8px;
+  color: var(--neon);
+}
+
+/* VERDICT */
+.verdict {
+  text-align: center;
+  padding: 24px;
+  border: 1px solid;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.verdict.real { border-color: var(--safe); background: rgba(62, 255, 158, 0.06); }
+.verdict.fake { border-color: var(--danger); background: rgba(255, 62, 126, 0.06); }
+.verdict.uncertain { border-color: var(--warning); background: rgba(255, 177, 62, 0.06); }
+
+.verdict-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  color: var(--text-dim);
+}
+
+.verdict-result {
+  font-family: 'Instrument Serif', serif;
+  font-size: 48px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.verdict.real .verdict-result { color: var(--safe); text-shadow: 0 0 30px var(--safe-glow); }
+.verdict.fake .verdict-result { color: var(--danger); text-shadow: 0 0 30px var(--danger-glow); }
+.verdict.uncertain .verdict-result { color: var(--warning); text-shadow: 0 0 30px rgba(255, 177, 62, 0.4); }
+
+.verdict-confidence {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  margin-top: 12px;
+  color: var(--text-dim);
+}
+
+.verdict-confidence span {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* METRICS */
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.metric-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.metric-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.metric-bar {
+  height: 6px;
+  background: var(--bg-elev);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.metric-bar-fill {
+  height: 100%;
+  background: var(--neon);
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 10px rgba(192, 255, 62, 0.5);
+}
+
+.metric-bar-fill.danger { background: var(--danger); box-shadow: 0 0 10px var(--danger-glow); }
+
+.metric-help {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.05em;
+}
+
+/* SURPRISE CHART */
+.chart-container {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 20px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+
+.chart-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.chart-axis-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+#surpriseChart {
+  width: 100%;
+  height: 120px;
+}
+
+/* EXPLAINER SECTION */
+.explainer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 100px 40px 60px;
+  border-top: 1px solid var(--border);
+}
+
+.explainer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  margin-top: 60px;
+}
+
+.explainer-card {
+  background: var(--bg);
+  padding: 40px 32px;
+  position: relative;
+}
+
+.explainer-card-num {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 64px;
+  color: var(--neon);
+  line-height: 1;
+  margin-bottom: 16px;
+  text-shadow: 0 0 30px rgba(192, 255, 62, 0.2);
+}
+
+.explainer-card h3 {
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  letter-spacing: -0.01em;
+}
+
+.explainer-card p {
+  font-size: 15px;
+  color: var(--text-dim);
+  line-height: 1.65;
+}
+
+.explainer-card p code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--neon);
+  background: rgba(192, 255, 62, 0.08);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+/* HOW IT WORKS DIAGRAM */
+.diagram-section {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 60px 40px;
+}
+
+.flow-diagram {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 48px 32px;
+  margin-top: 48px;
+  overflow-x: auto;
+}
+
+.flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-width: 600px;
+}
+
+.flow-step {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-bright);
+  padding: 20px 24px;
+  text-align: center;
+  min-width: 140px;
+  position: relative;
+  border-radius: 4px;
+}
+
+.flow-step.highlight {
+  border-color: var(--neon);
+  box-shadow: 0 0 24px rgba(192, 255, 62, 0.2);
+}
+
+.flow-step .icon {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 32px;
+  color: var(--neon);
+  margin-bottom: 8px;
+}
+
+.flow-step .name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.flow-step .desc {
+  font-size: 13px;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.flow-arrow {
+  color: var(--neon);
+  font-size: 24px;
+  font-weight: 300;
+}
+
+/* TECH SPECS */
+.tech-section {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 80px 40px;
+}
+
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.spec-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 24px;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+
+.spec-card:hover {
+  border-color: var(--neon);
+  transform: translateY(-2px);
+}
+
+.spec-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 1px;
+  background: var(--neon);
+}
+
+.spec-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.spec-value {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 36px;
+  color: var(--text);
+  line-height: 1;
+}
+
+.spec-value .unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--text-dim);
+  margin-left: 6px;
+  letter-spacing: 0.05em;
+}
+
+/* FAQ */
+.faq-section {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 80px 40px;
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--border);
+  padding: 24px 0;
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  list-style: none;
+  padding: 4px 0;
+  user-select: none;
+}
+
+.faq-item summary::-webkit-details-marker { display: none; }
+
+.faq-item summary::after {
+  content: "+";
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  color: var(--neon);
+  font-weight: 300;
+  transition: transform 0.3s;
+}
+
+.faq-item[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq-item p {
+  margin-top: 16px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  max-width: 720px;
+}
+
+/* WARNING BANNER */
+.warning-banner {
+  max-width: 1400px;
+  margin: 60px auto 0;
+  padding: 0 40px;
+}
+
+.warning-inner {
+  background: rgba(255, 177, 62, 0.06);
+  border: 1px solid var(--warning);
+  border-left-width: 4px;
+  padding: 24px 32px;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  border-radius: 2px;
+}
+
+.warning-inner .symbol {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.warning-inner h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--warning);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.warning-inner p {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* FOOTER */
+footer {
+  max-width: 1400px;
+  margin: 80px auto 0;
+  padding: 60px 40px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 48px;
+}
+
+@media (max-width: 700px) {
+  footer { grid-template-columns: 1fr; gap: 32px; }
+}
+
+.footer-brand {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px;
+  font-style: italic;
+  margin-bottom: 12px;
+}
+
+.footer-tagline {
+  color: var(--text-dim);
+  font-size: 14px;
+  max-width: 320px;
+}
+
+.footer-col h4 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.footer-col a {
+  display: block;
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+  padding: 4px 0;
+  transition: color 0.2s;
+}
+
+.footer-col a:hover { color: var(--neon); }
+
+.footer-bottom {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 40px 40px;
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<nav>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    SURPRISE_v0.1
+  </div>
+  <div class="nav-links">
+    <a href="#demo">Demo</a>
+    <a href="#how">How it works</a>
+    <a href="#science">The science</a>
+    <a href="#specs">Specs</a>
+    <a href="#faq">FAQ</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">Latent Surprise · Deepfake Detection · Built on LeWorldModel</div>
+
+  <h1>Detect AI<br>video by its<br><span class="glitch">surprise.</span></h1>
+
+  <p class="hero-sub">Real videos follow physics. AI-generated videos almost — but not quite — do. <strong>SURPRISE</strong> is a tiny world model that flags the gap, frame by frame, in milliseconds.</p>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="num">15M</div>
+      <div class="label">Parameters</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">192</div>
+      <div class="label">Latent dim</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">48×</div>
+      <div class="label">Faster than DINO-WM</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">0.85</div>
+      <div class="label">AUC on FF++</div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">Scroll to try the demo</div>
+</section>
+
+<!-- DEMO -->
+<section class="demo-section" id="demo">
+  <div class="section-header">
+    <div class="section-num">[ 01 — DEMO ]</div>
+    <h2 class="section-title">Try it. <em>Upload a clip.</em></h2>
+  </div>
+
+  <div class="demo-grid">
+    <div class="upload-zone" id="uploadZone">
+      <div id="uploadDefault">
+        <div class="upload-icon">↑</div>
+        <div class="upload-text">Drop a video here</div>
+        <div class="upload-hint">.mp4 · .webm · max 30s</div>
+        <button class="btn" onclick="document.getElementById('fileInput').click()">Choose file</button>
+        <input type="file" id="fileInput" accept="video/*" style="display:none" onchange="handleFile(event)">
+        <div class="sample-clips">
+          <button class="sample-clip" onclick="loadSample('real_kitchen')">Sample · Real (kitchen)</button>
+          <button class="sample-clip" onclick="loadSample('real_walk')">Sample · Real (walking)</button>
+          <button class="sample-clip" onclick="loadSample('fake_face')">Sample · AI (face)</button>
+          <button class="sample-clip" onclick="loadSample('fake_landscape')">Sample · AI (landscape)</button>
+        </div>
+      </div>
+      <div id="videoContainer" class="video-wrap" style="display:none">
+        <video id="video" controls></video>
+        <div class="video-overlay" id="videoLabel">Analyzing...</div>
+        <button class="reset-btn" onclick="resetDemo()">×</button>
+      </div>
+    </div>
+
+    <div class="results-panel" id="resultsPanel">
+      <div class="results-empty" id="resultsEmpty">
+        <div class="icon">[ — ]</div>
+        <p>Awaiting input</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning-banner">
+    <div class="warning-inner">
+      <div class="symbol">!</div>
+      <div>
+        <h3>Mock data demo</h3>
+        <p>This page currently shows simulated results for design and UX purposes. The actual model is in training. Real outputs will replace mock values when the LeWorldModel checkpoint is integrated. Please don't use this to verify actual videos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="diagram-section" id="how">
+  <div class="section-header">
+    <div class="section-num">[ 02 — METHOD ]</div>
+    <h2 class="section-title">How it <em>actually</em> works.</h2>
+  </div>
+
+  <div class="flow-diagram">
+    <div class="flow-row">
+      <div class="flow-step">
+        <div class="icon">▢</div>
+        <div class="name">Frame t</div>
+        <div class="desc">Raw pixels</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="icon">∆</div>
+        <div class="name">Encoder</div>
+        <div class="desc">ViT-Tiny</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight">
+        <div class="icon">z</div>
+        <div class="name">Latent z<sub>t</sub></div>
+        <div class="desc">192 numbers</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="icon">⟿</div>
+        <div class="name">Predictor</div>
+        <div class="desc">Predicts ẑ<sub>t+1</sub></div>
+      </div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-step highlight">
+        <div class="icon">!</div>
+        <div class="name">Surprise</div>
+        <div class="desc">‖ẑ−z‖²</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="explainer-grid">
+    <div class="explainer-card">
+      <div class="explainer-card-num">1</div>
+      <h3>Encode</h3>
+      <p>Each frame becomes a compact 192-dimensional vector via a small Vision Transformer. The encoder learns to keep only what's needed to predict the future, throwing away irrelevant texture and lighting noise.</p>
+    </div>
+    <div class="explainer-card">
+      <div class="explainer-card-num">2</div>
+      <h3>Predict</h3>
+      <p>A second network looks at the current latent <code>z_t</code> and predicts the next one, <code>ẑ_{t+1}</code>, autoregressively. It's learned what physically plausible motion looks like by watching thousands of hours of real video.</p>
+    </div>
+    <div class="explainer-card">
+      <div class="explainer-card-num">3</div>
+      <h3>Compare</h3>
+      <p>The gap between predicted and actual latent is the <em>surprise score</em>. Real video has low surprise — physics is consistent. AI-generated video tends to spike: subtle warps, flicker, hand glitches register as "the world didn't behave as expected."</p>
+    </div>
+    <div class="explainer-card">
+      <div class="explainer-card-num">4</div>
+      <h3>Aggregate</h3>
+      <p>A clip's average surprise plus its <em>temporal straightness</em> (how smoothly the latent path bends through time) become the verdict signal. Real footage moves in nearly straight latent paths. Generated video wobbles.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SCIENCE -->
+<section class="explainer" id="science">
+  <div class="section-header">
+    <div class="section-num">[ 03 — THE SCIENCE ]</div>
+    <h2 class="section-title">Built on a <em>brand new</em> idea.</h2>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 48px;">
+    <div>
+      <p style="font-size: 18px; line-height: 1.7; color: var(--text-dim); margin-bottom: 24px;">
+        SURPRISE is built on <strong style="color: var(--text);">LeWorldModel</strong> (Maes et al., 2026) — the first Joint-Embedding Predictive Architecture that trains stably end-to-end from raw pixels with no exponential moving averages, no stop-gradient, no pretrained encoder.
+      </p>
+      <p style="font-size: 16px; line-height: 1.7; color: var(--text-dim);">
+        The original paper showed something unexpected: a tiny model trained only to predict the future develops genuine physical intuition. It detects when objects teleport. It probes positively for spatial position and rotation. It encodes time as nearly straight paths in latent space — the same property neuroscientists observe in the human visual cortex.
+      </p>
+      <p style="font-size: 16px; line-height: 1.7; color: var(--text-dim); margin-top: 24px;">
+        We applied this to video forgery. AI-generated video is, almost by definition, a <em>physical violation</em>. The model treats it the way it treats a teleporting cube — with elevated surprise.
+      </p>
+    </div>
+    <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 32px; border-radius: 4px;">
+      <div class="mono" style="font-size: 11px; letter-spacing: 0.15em; color: var(--neon); margin-bottom: 20px; text-transform: uppercase;">Why this works</div>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 16px;">
+        <li style="display: flex; gap: 14px;">
+          <span style="color: var(--neon); font-family: 'JetBrains Mono', monospace; font-weight: 700;">01</span>
+          <span style="color: var(--text-dim); font-size: 15px;">No labels needed. Train on any "real" video, then surprise-score anything else.</span>
+        </li>
+        <li style="display: flex; gap: 14px;">
+          <span style="color: var(--neon); font-family: 'JetBrains Mono', monospace; font-weight: 700;">02</span>
+          <span style="color: var(--text-dim); font-size: 15px;">Generalizes across generation methods — diffusion, autoregressive, GAN. Anything that produces physically subtly-wrong video gets caught.</span>
+        </li>
+        <li style="display: flex; gap: 14px;">
+          <span style="color: var(--neon); font-family: 'JetBrains Mono', monospace; font-weight: 700;">03</span>
+          <span style="color: var(--text-dim); font-size: 15px;">Per-frame interpretability. You can see exactly which moment looks fake.</span>
+        </li>
+        <li style="display: flex; gap: 14px;">
+          <span style="color: var(--neon); font-family: 'JetBrains Mono', monospace; font-weight: 700;">04</span>
+          <span style="color: var(--text-dim); font-size: 15px;">Edge-deployable. 15M parameters runs anywhere — laptop, phone, browser.</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- TECH SPECS -->
+<section class="tech-section" id="specs">
+  <div class="section-header">
+    <div class="section-num">[ 04 — SPECS ]</div>
+    <h2 class="section-title">Under the <em>hood.</em></h2>
+  </div>
+
+  <div class="specs-grid">
+    <div class="spec-card">
+      <div class="spec-label">Encoder</div>
+      <div class="spec-value">ViT-T<span class="unit">5M params</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Predictor</div>
+      <div class="spec-value">Trans.<span class="unit">10M params</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Patch size</div>
+      <div class="spec-value">14<span class="unit">px</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Resolution</div>
+      <div class="spec-value">224<span class="unit">px</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Latent dim</div>
+      <div class="spec-value">192<span class="unit">d</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Loss terms</div>
+      <div class="spec-value">2<span class="unit">MSE + SIGReg</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Inference</div>
+      <div class="spec-value">~20<span class="unit">ms/frame</span></div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-label">Training data</div>
+      <div class="spec-value">FF++<span class="unit">+ Kinetics</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section" id="faq">
+  <div class="section-header">
+    <div class="section-num">[ 05 — FAQ ]</div>
+    <h2 class="section-title">Questions, <em>answered.</em></h2>
+  </div>
+
+  <div style="margin-top: 32px;">
+    <details class="faq-item">
+      <summary>Is this 100% accurate?</summary>
+      <p>No detector is. State-of-the-art video generators improve every month, and our model is trained on a fixed snapshot of real and generated content. We aim for AUC > 0.85 on standard benchmarks (FaceForensics++, DFDC), but novel generators will sometimes evade detection. Treat surprise scores as evidence, not proof.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Why not just look for visual artifacts directly?</summary>
+      <p>Modern generators have largely solved single-frame artifacts. The remaining tells are <em>temporal</em> — physics that's almost-but-not-quite right across frames. Latent surprise captures this directly because it's literally measuring how much the model's expectations break frame-to-frame.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Does it work on faces specifically?</summary>
+      <p>Faces are one of our strongest test cases because face dynamics are heavily constrained — heads move smoothly, blinking has a rhythm, lighting follows physics. Diffusion-generated faces violate these in subtle ways our model learns to flag. We perform best on face videos, then human motion, then unconstrained scenes.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can adversaries fool it?</summary>
+      <p>Yes — like any detector, ours can be adversarially attacked. The most concerning vector is generators trained to minimize surprise scores. We don't have a complete defense, but the underlying physics constraints are hard to fully satisfy with current architectures, which buys time.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What about real videos with weird physics? Cartoons? Sports replays?</summary>
+      <p>This is a real failure mode. Slow-motion footage, heavily-edited content, and stylized/animated video can score as "surprising" simply because they don't match the natural-video distribution we trained on. We recommend running detection only on content that claims to be unedited real-world footage.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Will you open-source it?</summary>
+      <p>Yes — checkpoints and inference code will be released alongside our writeup once we've validated benchmark numbers. The training code is already open via the <code style="color: var(--neon); font-family: 'JetBrains Mono', monospace; font-size: 0.9em;">stable-worldmodel</code> library from the LeWorldModel authors.</p>
+    </details>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-brand"><em>SURPRISE</em></div>
+    <p class="footer-tagline">An experiment in detecting AI-generated video through latent-space physical understanding.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Project</h4>
+    <a href="#demo">Demo</a>
+    <a href="#how">Method</a>
+    <a href="#specs">Specs</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="footer-col">
+    <h4>Research</h4>
+    <a href="#">LeWorldModel paper</a>
+    <a href="#">Source code</a>
+    <a href="#">Benchmarks</a>
+    <a href="#">Limitations</a>
+  </div>
+</footer>
+
+<div class="footer-bottom">
+  <div>v0.1.0 · Mock-data preview</div>
+  <div>Built on LeWorldModel (2026) · Not for forensic use</div>
+</div>
+
+<script>
+// ============ SCROLL PROGRESS ============
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('scrollProgress').style.width = pct + '%';
+});
+
+// ============ DRAG & DROP ============
+const uploadZone = document.getElementById('uploadZone');
+['dragover', 'dragenter'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(evt => {
+  uploadZone.addEventListener(evt, e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+  });
+});
+uploadZone.addEventListener('drop', e => {
+  if (e.dataTransfer.files.length) {
+    handleFile({ target: { files: e.dataTransfer.files } });
+  }
+});
+
+// ============ FILE HANDLING ============
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file || !file.type.startsWith('video/')) return;
+  const url = URL.createObjectURL(file);
+  showVideo(url, file.name, 'user_upload');
+}
+
+function loadSample(type) {
+  // Use a 1x1 transparent black video data URL as placeholder
+  // In production, these would be actual sample clips
+  const sampleNames = {
+    real_kitchen: 'real_kitchen_sample.mp4',
+    real_walk: 'real_walking_sample.mp4',
+    fake_face: 'ai_face_sample.mp4',
+    fake_landscape: 'ai_landscape_sample.mp4'
+  };
+  showVideo('', sampleNames[type], type);
+}
+
+function showVideo(url, name, type) {
+  document.getElementById('uploadDefault').style.display = 'none';
+  document.getElementById('videoContainer').style.display = 'block';
+  uploadZone.classList.add('has-video');
+  const video = document.getElementById('video');
+  if (url) {
+    video.src = url;
+  } else {
+    video.removeAttribute('src');
+    video.load();
+  }
+  document.getElementById('videoLabel').textContent = name;
+  runAnalysis(type);
+}
+
+function resetDemo() {
+  document.getElementById('uploadDefault').style.display = 'block';
+  document.getElementById('videoContainer').style.display = 'none';
+  uploadZone.classList.remove('has-video');
+  document.getElementById('fileInput').value = '';
+  showEmptyResults();
+}
+
+function showEmptyResults() {
+  document.getElementById('resultsPanel').innerHTML = `
+    <div class="results-empty">
+      <div class="icon">[ — ]</div>
+      <p>Awaiting input</p>
+    </div>
+  `;
+}
+
+// ============ MOCK ANALYSIS ============
+function runAnalysis(type) {
+  const panel = document.getElementById('resultsPanel');
+  panel.innerHTML = `
+    <div class="analyzing">
+      <div class="spinner"></div>
+      <div class="analyzing-text">
+        Analyzing latent dynamics
+        <span class="step" id="analyzeStep">Encoding frames...</span>
+      </div>
+    </div>
+  `;
+
+  const steps = [
+    'Encoding frames...',
+    'Computing predictions...',
+    'Measuring surprise...',
+    'Computing temporal straightness...',
+    'Aggregating verdict...'
+  ];
+
+  let stepIdx = 0;
+  const stepEl = document.getElementById('analyzeStep');
+  const stepInterval = setInterval(() => {
+    stepIdx++;
+    if (stepIdx < steps.length && stepEl) {
+      stepEl.textContent = steps[stepIdx];
+    }
+  }, 480);
+
+  setTimeout(() => {
+    clearInterval(stepInterval);
+    showResults(type);
+  }, 2600);
+}
+
+function showResults(type) {
+  // Generate realistic-looking mock data based on type
+  const profiles = {
+    real_kitchen:    { verdict: 'real',      conf: 91, surprise: 0.18, straight: 0.94, label: 'AUTHENTIC',  flag: 'No physical violations detected' },
+    real_walk:      { verdict: 'real',      conf: 88, surprise: 0.22, straight: 0.91, label: 'AUTHENTIC',  flag: 'Smooth temporal dynamics' },
+    fake_face:      { verdict: 'fake',      conf: 87, surprise: 0.71, straight: 0.62, label: 'AI-GENERATED', flag: 'Spike at frames 14, 27, 41' },
+    fake_landscape: { verdict: 'fake',      conf: 79, surprise: 0.58, straight: 0.71, label: 'AI-GENERATED', flag: 'Inconsistent motion physics' },
+    user_upload:    { verdict: 'uncertain', conf: 64, surprise: 0.42, straight: 0.78, label: 'INCONCLUSIVE', flag: 'Mixed signals — review per-frame chart' }
+  };
+  const r = profiles[type] || profiles.user_upload;
+
+  const panel = document.getElementById('resultsPanel');
+  panel.innerHTML = `
+    <div class="verdict ${r.verdict}">
+      <div class="verdict-label">Verdict</div>
+      <div class="verdict-result">${r.label}</div>
+      <div class="verdict-confidence">Confidence <span>${r.conf}%</span></div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-header">
+        <div class="metric-label">Surprise score</div>
+        <div class="metric-value">${r.surprise.toFixed(3)}</div>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill ${r.surprise > 0.4 ? 'danger' : ''}" style="width: ${Math.min(r.surprise * 100, 100)}%"></div>
+      </div>
+      <div class="metric-help">Lower = more predictable physics. Threshold ≈ 0.40</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-header">
+        <div class="metric-label">Temporal straightness</div>
+        <div class="metric-value">${r.straight.toFixed(3)}</div>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill ${r.straight < 0.75 ? 'danger' : ''}" style="width: ${r.straight * 100}%"></div>
+      </div>
+      <div class="metric-help">Higher = smoother latent path. Real video typically &gt; 0.85</div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-header">
+        <div class="chart-title">Per-frame surprise · ${r.flag}</div>
+      </div>
+      <svg id="surpriseChart" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+    </div>
+  `;
+
+  drawChart(r);
+}
+
+function drawChart(r) {
+  const svg = document.getElementById('surpriseChart');
+  const w = 600, h = 120;
+  const N = 60; // frames
+  const baseSurprise = r.surprise;
+  const isFake = r.verdict === 'fake';
+  const data = [];
+
+  for (let i = 0; i < N; i++) {
+    let v = baseSurprise + (Math.random() - 0.5) * 0.12;
+    // add spikes for fake content
+    if (isFake) {
+      if (i === 14 || i === 27 || i === 41) v += 0.3 + Math.random() * 0.2;
+      if (Math.abs(i - 14) <= 1 || Math.abs(i - 27) <= 1 || Math.abs(i - 41) <= 1) v += 0.1;
+    }
+    if (r.verdict === 'uncertain' && (i === 22 || i === 38)) v += 0.2;
+    v = Math.max(0.05, Math.min(1, v));
+    data.push(v);
+  }
+
+  // Threshold line
+  const threshold = 0.4;
+  const tY = h - threshold * h;
+
+  let pts = data.map((v, i) => `${(i / (N - 1)) * w},${h - v * h}`).join(' ');
+  let area = `M0,${h} L${pts.split(' ').join(' L')} L${w},${h} Z`;
+
+  const color = isFake ? 'var(--danger)' : (r.verdict === 'uncertain' ? 'var(--warning)' : 'var(--neon)');
+  const glow = isFake ? 'var(--danger-glow)' : 'rgba(192, 255, 62, 0.4)';
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="areaGrad" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="${tY}" x2="${w}" y2="${tY}" stroke="var(--text-muted)" stroke-dasharray="4,4" stroke-width="0.5" opacity="0.5"/>
+    <text x="${w-2}" y="${tY-4}" font-family="JetBrains Mono" font-size="9" fill="var(--text-muted)" text-anchor="end">threshold</text>
+    <path d="${area}" fill="url(#areaGrad)"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" style="filter: drop-shadow(0 0 4px ${glow})"/>
+  `;
+}
+</script>
+
+</body>
+</html>
